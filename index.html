@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <title>Astro - تسجيل الدخول / التسجيل</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .card {
+      background: #1c1c2b;
+      color: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      width: 350px;
+      box-shadow: 0 10px 25px rgba(0, 255, 204, 0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0, 255, 204, 0.2);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #444;
+      background: #2a2a3d;
+      color: #fff;
+      transition: border 0.2s ease, background 0.3s;
+    }
+
+    input:focus {
+      border-color: #00ffcc;
+      outline: none;
+      background: #1f1f2e;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      background: #00ffcc;
+      color: #0f0c29;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 10px #00ffcc, 0 0 20px #00ffcc inset;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background: #00ffaa;
+      box-shadow: 0 0 15px #00ffaa, 0 0 25px #00ffaa inset;
+      color: #000;
+    }
+
+    .small {
+      font-size: 14px;
+      color: #bbb;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .link {
+      color: #00ffcc;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .info-link {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .info-link a {
+      color: #00ffcc;
+      font-weight: bold;
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+
+    .info-link a:hover {
+      color: #00ffaa;
+    }
+
+    #err {
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <!-- محتوى ديناميكي -->
+  </div>
+
+  <script>
+    const storageKey = 'astro_users';
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(storageKey) || '[]');
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(storageKey, JSON.stringify(users));
+    }
+
+    function renderLogin() {
+      document.getElementById('card').innerHTML = `
+        <h2>Astro - تسجيل الدخول</h2>
+        <input id="u" placeholder="اسم المستخدم" />
+        <input id="p" type="password" placeholder="كلمة المرور" />
+        <button id="loginBtn">دخول</button>
+        <div class="small">ما عندك حساب؟ <span class="link" id="toReg">سجّل الآن</span></div>
+        <p id="err" style="color:red;display:none"></p>
+      `;
+      document.getElementById('loginBtn').onclick = doLogin;
+      document.getElementById('toReg').onclick = renderRegister;
+    }
+
+    function renderRegister() {
+      document.getElementById('card').innerHTML = `
+        <h2>Astro - إنشاء حساب</h2>
+        <input id="ru" placeholder="اسم المستخدم" />
+        <input id="rp" type="password" placeholder="كلمة المرور" />
+        <button id="regBtn">تسجيل</button>
+        <div class="small">عندك حساب؟ <span class="link" id="toLogin">سجّل دخول</span></div>
+        <p id="err" style="color:red;display:none"></p>
+      `;
+      document.getElementById('regBtn').onclick = doRegister;
+      document.getElementById('toLogin').onclick = renderLogin;
+    }
+
+    function renderWelcome(username) {
+      document.getElementById('card').innerHTML = `
+        <h2>مرحباً بك في Astro 🚀</h2>
+        <p>مرحباً، <strong>${escapeHtml(username)}</strong></p>
+        <p>تم تسجيل دخولك بنجاح. سيتم تذكرك عند زيارتك القادمة.</p>
+        <div class="info-link">
+          <a href="https://discord.gg/EnUTcdejY5" target="_blank">📌 للمزيد من المعلومات اضغط هنا</a>
+        </div>
+        <button id="logout">تسجيل الخروج</button>
+      `;
+      document.getElementById('logout').onclick = () => {
+        localStorage.removeItem('astro_current');
+        renderLogin();
+      };
+    }
+
+    function doRegister() {
+      const u = document.getElementById('ru').value.trim();
+      const p = document.getElementById('rp').value;
+      const err = document.getElementById('err');
+      err.style.display = 'none';
+      if (!u || !p) {
+        err.textContent = 'أدخل اسم وكلمة مرور';
+        err.style.display = 'block';
+        return;
+      }
+      const users = getUsers();
+      if (users.find(x => x.username === u)) {
+        err.textContent = 'الاسم مستخدم بالفعل';
+        err.style.display = 'block';
+        return;
+      }
+      users.push({ username: u, password: p });
+      saveUsers(users);
+      localStorage.setItem('astro_current', u);
+      renderWelcome(u);
+    }
+
+    function doLogin() {
+      const u = document.getElementById('u').value.trim();
+      const p = document.getElementById('p').value;
+      const err = document.getElementById('err');
+      err.style.display = 'none';
+      const users = getUsers();
+      const found = users.find(x => x.username === u && x.password === p);
+      if (!found) {
+        err.textContent = 'الاسم أو كلمة المرور غير صحيحة';
+        err.style.display = 'block';
+        return;
+      }
+      localStorage.setItem('astro_current', u);
+      renderWelcome(u);
+    }
+
+    function init() {
+      const cur = localStorage.getItem('astro_current');
+      if (cur) {
+        renderWelcome(cur);
+      } else {
+        renderLogin();
+      }
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[c]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
